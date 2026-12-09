@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "Full-stack e-commerce and inventory management platform built for the Cloud Computing semester project.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
