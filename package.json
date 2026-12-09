@@ -12,7 +12,8 @@
     "db:seed": "node scripts/seed.mts",
     "postinstall": "node scripts/prisma.mjs generate",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@libsql/client": "^0.8.0",
@@ -33,5 +34,8 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
