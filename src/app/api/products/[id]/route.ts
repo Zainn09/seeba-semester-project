@@ -63,17 +63,24 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     if (!existing) return jsonError(404, 'NOT_FOUND', 'Product not found');
 
     // Partial update: only apply fields present in the body.
-    const merged = {
+    // Price may arrive as `priceCents` (int) or `price` (dollar string).
+    const merged: Record<string, unknown> = {
       name: body.name ?? existing.name,
       slug: body.slug ?? existing.slug,
       description: body.description ?? existing.description,
-      priceCents: body.priceCents ?? existing.priceCents,
+      priceCents:
+        body.priceCents !== undefined
+          ? body.priceCents
+          : body.price !== undefined
+            ? undefined
+            : existing.priceCents,
       sku: body.sku ?? existing.sku,
       imageUrl: body.imageUrl !== undefined ? body.imageUrl : existing.imageUrl,
       stockQuantity: body.stockQuantity ?? existing.stockQuantity,
       lowStockThreshold: body.lowStockThreshold ?? existing.lowStockThreshold,
       isActive: typeof body.isActive === 'boolean' ? body.isActive : existing.isActive,
       categoryId: body.categoryId ?? existing.categoryId,
+      price: body.price,
     };
     const input = validateProductInput(merged);
 
