@@ -1,10 +1,12 @@
 // GET /api/products — public product catalog with search, filter, sort, pagination.
 import { listProducts, type ProductSort } from '@/lib/queries';
+import { connection } from 'next/server';
 import { jsonError, jsonOk } from '@/lib/api';
 
 const VALID_SORTS: ProductSort[] = ['newest', 'price-asc', 'price-desc', 'name'];
 
 export async function GET(request: Request) {
+  await connection();
   try {
     const url = new URL(request.url);
     const q = url.searchParams.get('q') ?? undefined;

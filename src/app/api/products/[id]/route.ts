@@ -1,8 +1,10 @@
 // GET /api/products/[id] — fetch one product by id or ?slug=.
 import { db } from '@/lib/db';
+import { connection } from 'next/server';
 import { jsonError, jsonOk } from '@/lib/api';
 
 export async function GET(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  await connection();
   try {
     const { id } = await ctx.params;
     const url = new URL(request.url);
