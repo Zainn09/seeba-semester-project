@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+
+function HeaderFallback() {
+  // Matches header height to avoid layout shift while the session resolves.
+  return <div className="h-16 border-b border-slate-200 bg-white" aria-hidden />;
+}
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +24,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <CartProvider>
-          <Header />
+          <Suspense fallback={<HeaderFallback />}>
+            <Header />
+          </Suspense>
           <main className="flex-1">{children}</main>
           <Footer />
         </CartProvider>

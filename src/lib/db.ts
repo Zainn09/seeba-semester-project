@@ -8,7 +8,7 @@ function resolveDbUrl(): string {
   const url = process.env.DATABASE_URL ?? 'file:./dev.db';
   // Resolve relative file: URLs against the project root (works from any cwd)
   if (url.startsWith('file:./')) {
-    return `file:${path.join(process.cwd(), url.slice('file:'.length))}`;
+    return `file:${path.join(/* turbopackIgnore: true */ process.cwd(), url.slice('file:'.length))}`;
   }
   return url;
 }
