@@ -63,9 +63,10 @@ model Product {
 // ---------- Orders ----------
 
 model Order {
-  id           String   @id @default(cuid())
-  orderNumber  String   @unique
-  status       String   @default("PENDING") // PENDING | PAID | SHIPPED | DELIVERED | CANCELLED
+  id              String  @id @default(cuid())
+  orderNumber     String  @unique
+  idempotencyKey  String? @unique
+  status          String  @default("PENDING") // PENDING | PAID | SHIPPED | DELIVERED | CANCELLED
   customerName String
   customerEmail String
   totalCents   Int
