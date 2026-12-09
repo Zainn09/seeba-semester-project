@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { listLowStockProducts, listStockMovements } from '@/lib/queries';
 import { db } from '@/lib/db';
 import AdjustStockForm from '@/components/admin/AdjustStockForm';
@@ -16,6 +17,7 @@ const reasonStyles: Record<string, string> = {
 };
 
 export default async function AdminInventoryPage() {
+  await connection();
   const [lowStock, movements, products] = await Promise.all([
     listLowStockProducts(),
     listStockMovements(),
