@@ -2,6 +2,7 @@
 
 // Route error boundary — graceful failure with a retry, no stack traces leaked.
 import { useEffect } from 'react';
+import Link from 'next/link';
 
 export default function ErrorPage({
   error,
@@ -32,12 +33,12 @@ export default function ErrorPage({
         >
           Try again
         </button>
-        <a
+        <Link
           href="/"
           className="rounded-lg border border-slate-300 px-5 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
         >
           Back home
-        </a>
+        </Link>
       </div>
     </div>
   );
