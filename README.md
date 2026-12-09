@@ -1,3 +1,5 @@
+[![CI](https://github.com/Zainn09/seeba-semester-project/actions/workflows/ci.yml/badge.svg)](https://github.com/Zainn09/seeba-semester-project/actions/workflows/ci.yml)
+
 # Stocky — E-Commerce & Inventory Management Platform
 
 A full-stack, cloud-native web application that combines an **e-commerce storefront** with an
