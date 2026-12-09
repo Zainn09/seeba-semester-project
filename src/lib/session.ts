@@ -1,5 +1,6 @@
 // Session cookie access — thin wrapper around the pure token helpers,
 // adding next/headers cookie read/write for Server Components & routes.
+import { connection } from 'next/server';
 import { cookies } from 'next/headers';
 import {
   SESSION_COOKIE,
@@ -29,6 +30,9 @@ export async function destroySessionCookie() {
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
+  // Session reads are request-time work: connection() keeps token expiry
+  // checks (Date.now) out of shell prerendering.
+  await connection();
   const jar = await cookies();
   return decodeSessionToken(jar.get(SESSION_COOKIE)?.value);
 }
