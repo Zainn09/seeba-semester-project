@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useCart } from './CartProvider';
 import { formatCents } from '@/lib/money';
 
@@ -11,13 +11,10 @@ export default function CheckoutForm({ defaultName, defaultEmail }: { defaultNam
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState('');
-
-  useEffect(() => {
-    // One key per checkout attempt — retries reuse it, so a double-click or
-    // network retry can never create two orders.
-    setIdempotencyKey(crypto.randomUUID());
-  }, []);
+  // One key per checkout attempt — retries reuse it, so a double-click or
+  // network retry can never create two orders. Never rendered, so the
+  // server/client generated values never need to match.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const shipping = totalCents >= 5000 ? 0 : 499;
   const grandTotal = totalCents + shipping;
