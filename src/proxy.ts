@@ -29,6 +29,19 @@ async function productExists(slug: string): Promise<boolean> {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Structured access log for API traffic (App Service log stream greps these).
+  if (pathname.startsWith('/api/')) {
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        event: 'api.request',
+        method: request.method,
+        path: pathname,
+        ts: new Date().toISOString(),
+      })
+    );
+  }
+
   // --- Optimistic admin gate ---
   if (pathname.startsWith('/admin')) {
     const session = decodeSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
@@ -57,5 +70,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/products/:path*', '/admin/:path*'],
+  matcher: ['/products/:path*', '/admin/:path*', '/api/:path*'],
 };
