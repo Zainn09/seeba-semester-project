@@ -1,0 +1,113 @@
+// Stocky database schema — SQLite (zero-cost, file-based, no external service)
+// See docs/DATABASE_DESIGN.md for the full design rationale.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+  engineType      = "client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Users & auth ----------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("CUSTOMER") // CUSTOMER | ADMIN
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders         Order[]
+  stockMovements StockMovement[]
+}
+
+// ---------- Catalog ----------
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  description       String   @default("")
+  priceCents        Int
+  sku               String   @unique
+  imageUrl          String?
+  stockQuantity     Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  orderItems    OrderItem[]
+  stockMovements StockMovement[]
+
+  @@index([categoryId])
+  @@index([isActive, priceCents])
+}
+
+// ---------- Orders ----------
+
+model Order {
+  id           String   @id @default(cuid())
+  orderNumber  String   @unique
+  status       String   @default("PENDING") // PENDING | PAID | SHIPPED | DELIVERED | CANCELLED
+  customerName String
+  customerEmail String
+  totalCents   Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  items OrderItem[]
+
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  quantity   Int
+  unitPriceCents Int
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+// ---------- Inventory ----------
+
+model StockMovement {
+  id        String   @id @default(cuid())
+  change    Int // positive = stock in, negative = stock out
+  reason    String // PURCHASE | RESTOCK | ADJUSTMENT | ORDER | RETURN | DAMAGE
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([productId, createdAt])
+}
