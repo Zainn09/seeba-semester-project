@@ -5,6 +5,7 @@ import { getUserById } from '@/lib/auth-service';
 import CheckoutForm from '@/components/CheckoutForm';
 
 export const metadata: Metadata = { title: 'Checkout' };
+export const instant = false; // blocking route: session check at request time
 
 export default async function CheckoutPage() {
   const session = await getSession();
