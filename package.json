@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:generate": "node scripts/prisma.mjs generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:seed": "node scripts/seed.mjs",
+    "db:seed": "node scripts/seed.mts",
     "postinstall": "node scripts/prisma.mjs generate"
   },
   "dependencies": {
