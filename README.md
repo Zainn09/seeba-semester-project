@@ -65,6 +65,94 @@ Demo accounts (seeded — change before any real deployment):
 | `npm run db:migrate` | Apply SQL migrations (idempotent) |
 | `npm run db:seed` | Seed demo data (idempotent) |
 
+## Deployment
+
+Three supported paths — pick by where you're hosting. **A** is the course target, **B** is the
+zero-dependency default, **C** is for serverless hosts like Vercel.
+
+### Option A — Azure App Service (course target · SQLite · $0)
+
+Uses the pre-built GitHub Actions pipeline (`.github/workflows/deploy.yml`).
+
+1. **One-time Azure setup** (group member with the $100 student credit):
+   ```bash
+   az group create --name rg-stocky-students --location westeurope
+   ```
+   or in the portal: **Resource groups → Create**.
+2. **Grant teammates access** (no password sharing):
+   Resource group → **Access control (IAM) → Add role assignment → Contributor** → add each
+   member's account.
+3. **Budget alerts (mandatory):** **Cost Management → Budgets → Add** →
+   amount **$80 USD**, alerts at **50% / 75% / 90%**, email all members.
+4. **Create the Web App:**
+   - Pricing tier: **Free F1** · Runtime: **Node 22 LTS** · Region: any free-tier region
+5. **App Service configuration** (Portal → App → Settings → **Configuration**):
+   | Setting | Value |
+   |---|---|
+   | Application setting `SESSION_SECRET` | `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` |
+   | Application setting `DATABASE_URL` | `file:/home/data/stocky.db` (persists across deploys) |
+   | **Startup command** | `npm run db:migrate && npm run db:seed && npm start` |
+6. **Wire up GitHub** (repo → Settings → Secrets and variables):
+   - Secret `AZURE_WEBAPP_PUBLISH_PROFILE` ← App Service → **Get publish profile** (paste XML)
+   - Variable `AZURE_WEBAPP_NAME` ← e.g. `stocky-students`
+   - Variable `APP_URL` ← e.g. `https://stocky-students.azurewebsites.net`
+7. **Push to `main`** → CI runs lint → typecheck → test → build → health, then the deploy job
+   publishes to Azure and curls `APP_URL/api/health`.
+   *(Until `AZURE_WEBAPP_NAME` exists the deploy job skips cleanly — CI stays green.)*
+8. **Verify:** open `APP_URL` — seeded catalog, log in as `admin@stocky.dev / admin1234`.
+
+Full detail: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+### Option B — SQLite anywhere (local / VPS / Azure · $0)
+
+SQLite needs a **writable, persistent disk** — works locally and on Azure App Service
+(`/home/data`), *not* on read-only serverless filesystems (Vercel, Netlify functions).
+
+```bash
+npm ci
+cp .env.example .env                    # set SESSION_SECRET (see Quick start)
+npm run db:migrate && npm run db:seed   # create + populate dev.db
+npm run build
+SESSION_SECRET=<your-secret> npm start   # http://localhost:3000
+```
+
+Back up by copying `dev.db`; restore by putting it back. No external services.
+
+### Option C — Vercel + Neon (or Supabase) Postgres ($0)
+
+Serverless hosts can't host SQLite, so point the app at a **free-tier hosted Postgres**.
+Neon and Supabase both have always-free plans — no credit card.
+
+1. **Create the database:**
+   - [neon.tech](https://neon.tech) → New project → copy the **pooled** connection string
+     (PostgreSQL URL), *or*
+   - [supabase.com](https://supabase.com) → New project → **Connect → URI** (use the pooler URI,
+     port `6543`)
+2. **Switch Prisma to Postgres** (two files):
+   ```prisma
+   // prisma/schema.prisma — first line
+   datasource db { provider = "postgresql" … }
+   ```
+   ```bash
+   npm i @prisma/adapter-pg pg && npm i -D @types/pg
+   ```
+   and in `src/lib/db.ts`, construct `PrismaPg({ connectionString })` when
+   `DATABASE_URL` starts with `postgres` (keep the libsql branch for SQLite).
+3. **Migrate:** `npx prisma migrate deploy` (CI-safe, no engine downloads at runtime) — add it
+   to the build command so Vercel runs it before `next build`.
+4. **Vercel project settings → Environment Variables:**
+   | Name | Value |
+   |---|---|
+   | `DATABASE_URL` | the Neon/Supabase connection string |
+   | `SESSION_SECRET` | same generator as Option A |
+5. **Deploy:** import the GitHub repo in Vercel → Deploy. Seed once with
+   `npm run db:seed` (Vercel → Terminal, or run locally against the same URL).
+6. **Verify:** `https://<app>.vercel.app/api/health` → `"status":"ok"` with
+   `"database":{"ok":true}`.
+
+> The committed pipeline and docs are SQLite-first (Options A/B). Option C needs the adapter
+> swap in step 2 — that's the only code change; everything else (APIs, auth, CI) is identical.
+
 ## Documentation
 
 All project documentation lives in [`docs/`](docs/):
