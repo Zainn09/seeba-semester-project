@@ -42,15 +42,19 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // --- Optimistic admin gate ---
-  if (pathname.startsWith('/admin')) {
+  // --- Session gates (real 307 before any rendering; pages re-check anyway) ---
+  const needsSession =
+    pathname.startsWith('/admin') ||
+    pathname === '/checkout' ||
+    pathname.startsWith('/orders');
+  if (needsSession) {
     const session = decodeSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
     if (!session) {
       const login = new URL('/login', request.url);
       login.searchParams.set('next', pathname);
       return NextResponse.redirect(login);
     }
-    if (session.role !== 'ADMIN') {
+    if (pathname.startsWith('/admin') && session.role !== 'ADMIN') {
       return NextResponse.redirect(new URL('/', request.url));
     }
   }
@@ -70,5 +74,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/products/:path*', '/admin/:path*', '/api/:path*'],
+  matcher: ['/products/:path*', '/admin/:path*', '/checkout', '/orders/:path*', '/api/:path*'],
 };
