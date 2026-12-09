@@ -44,3 +44,9 @@ next-env.d.ts
 # database
 *.db
 *.db-journal
+
+# test database
+test.db
+test.db-journal
+test.db-wal
+test.db-shm

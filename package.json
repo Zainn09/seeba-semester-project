@@ -10,7 +10,9 @@
     "db:generate": "node scripts/prisma.mjs generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mts",
-    "postinstall": "node scripts/prisma.mjs generate"
+    "postinstall": "node scripts/prisma.mjs generate",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@libsql/client": "^0.8.0",
@@ -22,13 +24,14 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
