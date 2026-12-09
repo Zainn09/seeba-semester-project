@@ -1,0 +1,82 @@
+# Deploy to Azure App Service (Free F1) on every push to main.
+#
+# Required repository configuration (see docs/DEPLOYMENT.md):
+#   Settings → Secrets and variables → Actions:
+#     Secrets:  AZURE_WEBAPP_PUBLISH_PROFILE  (download from Azure portal)
+#     Variables: AZURE_WEBAPP_NAME            (e.g. stocky-students)
+#                APP_URL                      (e.g. https://stocky-students.azurewebsites.net)
+#   App Service startup command: npm run db:migrate && npm run db:seed && npm start
+#
+# The job is skipped until AZURE_WEBAPP_NAME is configured, so CI stays green
+# before the Azure resource exists.
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: verify
+    if: ${{ vars.AZURE_WEBAPP_NAME != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build with production env
+        run: |
+          npm ci
+          npm run db:migrate
+          npm run build
+        env:
+          SESSION_SECRET: ci-build-only-not-a-runtime-secret
+          DATABASE_URL: file:./build.db
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: .
+
+      - name: Post-deploy health check
+        if: ${{ vars.APP_URL != '' }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf "${{ vars.APP_URL }}/api/health" > /dev/null; then
+              echo "deployed and healthy:"
+              curl -s "${{ vars.APP_URL }}/api/health"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "post-deploy health check FAILED"
+          exit 1
